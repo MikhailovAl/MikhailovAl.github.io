@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru" prefix="og: https://ogp.me/ns#">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Семейное древо</title>
+<meta name="description" content="История семьи с 1876 года: древо, карта и документы.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#08090a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Семейное древо">
+<meta property="og:title" content="Семейное древо">
+<meta property="og:description" content="История семьи с 1876 года: древо, карта и документы.">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:url" content="https://mikhailoval.github.io/drevo/">
+<meta property="og:image" content="https://mikhailoval.github.io/drevo/preview.png?v=4602e503">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Схема семейного древа: четыре цветные ветви">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px;background:#08090a;color:#d0d6e0;
+    font:16px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;color-scheme:dark}
+  form{width:100%;max-width:320px}
+  svg{display:block;width:44px;height:44px;margin-bottom:20px}
+  h1{margin:0 0 4px;font-size:24px;line-height:1.25;font-weight:600;color:#f7f8f8;letter-spacing:-.01em}
+  p{margin:0 0 24px;color:#8a8f98}
+  label.f{display:block;margin-bottom:6px;font-size:14px;color:#d0d6e0}
+  input[type=password]{width:100%;height:46px;padding:0 14px;font:inherit;color:#f7f8f8;background:#0f1011;border:1px solid rgba(255,255,255,.16);border-radius:8px}
+  input:focus-visible,button:focus-visible{outline:2px solid #8b93ff;outline-offset:2px}
+  .r{display:flex;align-items:center;gap:9px;margin:14px 0 18px;font-size:14px;color:#a3a8b1}
+  .r input{width:17px;height:17px;margin:0;accent-color:#5e6ad2}
+  button{width:100%;height:46px;font:inherit;font-weight:550;color:#fff;background:#5e6ad2;border:0;border-radius:8px;cursor:pointer}
+  button:hover{background:#6b77dc} button[disabled]{opacity:.6;cursor:default}
+  #m{min-height:24px;margin:12px 0 0;font-size:14px;color:#f2994a}
+</style>
+</head>
+<body>
+<form id="f">
+  <svg viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="5" fill="#5e6ad2"/><path d="M5 10h3.5M14.5 5.5H11A2.5 2.5 0 0 0 8.5 8v4a2.5 2.5 0 0 0 2.5 2.5h3.5M8.5 10h6" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+  <h1>Семейное древо</h1>
+  <p>Для своих. Пароль у того, кто прислал ссылку.</p>
+  <label class="f" for="p">Пароль</label>
+  <input id="p" type="password" autocomplete="current-password" autocapitalize="off" required autofocus>
+  <label class="r"><input id="k" type="checkbox" checked>Запомнить на этом устройстве</label>
+  <button id="b">Открыть</button>
+  <p id="m" role="alert"></p>
+</form>
+<script>
+(function(){
+  'use strict';
+  var KEY='ft-key', ITER=1000000, $=function(i){return document.getElementById(i);}, bin=null;
+  function mem(v){ try{ if(v===undefined) return localStorage.getItem(KEY); if(v===null) localStorage.removeItem(KEY); else localStorage.setItem(KEY,v); }catch(_){ return null; } }
+  function load(){ return bin || (bin=fetch('drevo.bin?v=4602e503').then(function(r){ if(!r.ok) throw new Error('net'); return r.arrayBuffer(); }).catch(function(){ bin=null; throw new Error('net'); })); }
+  function derive(pw,salt){
+    return crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits'])
+      .then(function(k){ return crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:salt,iterations:ITER},k,256); });
+  }
+  /* файл: соль 16 байт, вектор 12 байт, дальше AES-256-GCM */
+  function open(raw,buf){
+    return crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
+      .then(function(k){ return crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(buf,16,12)},k,new Uint8Array(buf,28)); })
+      .then(function(b){ return new TextDecoder().decode(b); });
+  }
+  function show(html){ document.open(); document.write(html); document.close(); }
+  function busy(on){ $('b').disabled=on; $('b').textContent=on?'Открываю…':'Открыть'; }
+  function fail(e){ busy(false); $('m').textContent = e&&e.message==='net' ? 'Не получилось загрузить. Проверьте интернет и попробуйте ещё раз.' : 'Пароль не подошёл.'; if(!e||e.message!=='net') $('p').select(); }
+
+  if(!window.crypto||!crypto.subtle){ $('b').disabled=true; $('m').textContent='Этот браузер не поддерживается. Откройте ссылку в Safari или Chrome.'; return; }
+
+  $('f').addEventListener('submit',function(e){
+    e.preventDefault(); $('m').textContent=''; busy(true);
+    var pw=$('p').value.trim(), keep=$('k').checked;
+    load().then(function(buf){
+      return derive(pw,new Uint8Array(buf,0,16)).then(function(raw){
+        return open(raw,buf).then(function(html){
+          mem(keep?btoa(String.fromCharCode.apply(null,new Uint8Array(raw))):null); show(html);
+        });
+      });
+    }).catch(fail);
+  });
+
+  var saved=mem();
+  if(saved){
+    busy(true);
+    load().then(function(buf){ return open(Uint8Array.from(atob(saved),function(c){return c.charCodeAt(0);}),buf); })
+      .then(show).catch(function(e){ if(e&&e.message==='net') return fail(e); mem(null); busy(false); });
+  } else load().catch(function(){});
+})();
+</script>
+</body>
+</html>
