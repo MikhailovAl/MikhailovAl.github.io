@@ -13,7 +13,7 @@
 <meta property="og:description" content="История семьи с 1876 года: древо, карта и документы.">
 <meta property="og:locale" content="ru_RU">
 <meta property="og:url" content="https://mikhailoval.github.io/family-tree/">
-<meta property="og:image" content="https://mikhailoval.github.io/family-tree/preview.png?v=4602e503">
+<meta property="og:image" content="https://mikhailoval.github.io/family-tree/preview.png?v=96fd05ef">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -55,7 +55,7 @@
   'use strict';
   var KEY='ft-key', ITER=1000000, $=function(i){return document.getElementById(i);}, bin=null;
   function mem(v){ try{ if(v===undefined) return localStorage.getItem(KEY); if(v===null) localStorage.removeItem(KEY); else localStorage.setItem(KEY,v); }catch(_){ return null; } }
-  function load(){ return bin || (bin=fetch('drevo.bin?v=4602e503').then(function(r){ if(!r.ok) throw new Error('net'); return r.arrayBuffer(); }).catch(function(){ bin=null; throw new Error('net'); })); }
+  function load(){ return bin || (bin=fetch('drevo.bin?v=96fd05ef').then(function(r){ if(!r.ok) throw new Error('net'); return r.arrayBuffer(); }).catch(function(){ bin=null; throw new Error('net'); })); }
   function derive(pw,salt){
     return crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits'])
       .then(function(k){ return crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:salt,iterations:ITER},k,256); });
